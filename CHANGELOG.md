@@ -13,6 +13,19 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer 2.0.
 
 ---
 
+## [1.0.1] — 2026-12-20
+
+### Security
+
+- Actualiza `System.Security.Cryptography.Pkcs` de `8.0.0` a `8.0.2` para resolver las vulnerabilidades `GHSA-2fmv-rv2c-59x7` (`NU1902`) y `GHSA-846f-f764-76mx` (`NU1903`).
+
+### Documentation
+
+- Actualiza `README.md` (embebido en el paquete NuGet) con badge/enlace a NuGet.org, instrucciones genéricas de build local y sección de autor.
+- Alinea `CLAUDE.md`, `.claude/CLAUDE.md`, `docs/04-architecture.md`, `docs/05-sdk-implementation-overview.md` e `implementation/README.md` con la implementación actual del SDK y el proceso de publicación OIDC en NuGet.org.
+
+---
+
 ## [1.0.0] — 2026-08-25
 
 ### Added — Release inicial
