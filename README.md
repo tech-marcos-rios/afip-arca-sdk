@@ -5,7 +5,7 @@
 SDK .NET para integración con los Web Services oficiales de **AFIP/ARCA** (Argentina).
 Cubre autenticación (WSAA), facturación electrónica (WSFEv1) y retenciones del impuesto a las ganancias (cálculo RG 830 + reporte a SIRE).
 
-[![Version](https://img.shields.io/badge/Version-1.0.0-blue)]() [![Targets](https://img.shields.io/badge/Targets-net8.0%20%7C%20netstandard2.0-purple)]() [![Tests](https://img.shields.io/badge/Tests-28%2F28-brightgreen)]() [![AFIP Homologación](https://img.shields.io/badge/AFIP_Homologaci%C3%B3n-validado-success)]() [![License](https://img.shields.io/badge/License-MIT-green)]()
+[![NuGet](https://img.shields.io/nuget/v/Afip.Arca.Sdk?label=NuGet)](https://www.nuget.org/packages/Afip.Arca.Sdk) [![Targets](https://img.shields.io/badge/Targets-net8.0%20%7C%20netstandard2.0-purple)]() [![Tests](https://img.shields.io/badge/Tests-28%2F28-brightgreen)]() [![AFIP Homologación](https://img.shields.io/badge/AFIP_Homologaci%C3%B3n-validado-success)]() [![License](https://img.shields.io/badge/License-MIT-green)]()
 
 > Validado end-to-end contra AFIP homologación: WSAA → TA → FECAESolicitar → CAE real. Ver [CHANGELOG.md](CHANGELOG.md).
 
@@ -148,7 +148,7 @@ GitHub Flow: `master` protegida (PR + CI en verde obligatorios, sin push directo
 | [CHANGELOG.md](CHANGELOG.md) | Historial de versiones (Keep a Changelog + SemVer). |
 | [implementation/README.md](implementation/README.md) | Demo interactiva de consumo del NuGet. |
 | [scripts/README.md](scripts/README.md) | Script PowerShell para generar CSR + ensamblar PFX. |
-| [.claude/CLAUDE.md](.claude/CLAUDE.md) | Lineamientos obligatorios para contribuir. |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Lineamientos para contribuir y flujo de trabajo. |
 
 ---
 
@@ -163,9 +163,16 @@ dotnet run --project Afip.Arca.Sdk.Demo
 
 ---
 
-## Artefactos
+## Paquete NuGet y build local
 
-`dotnet pack` deja los `.nupkg`/`.snupkg` en **`D:\Code\projects\artifacts`** (configurado en [`Directory.Build.props`](Directory.Build.props)). La demo en `implementation/` consume desde ese mismo path vía [`NuGet.config`](implementation/NuGet.config) con `packageSourceMapping`.
+El paquete oficial está publicado en [NuGet.org (`Afip.Arca.Sdk`)](https://www.nuget.org/packages/Afip.Arca.Sdk) mediante publicación automatizada con OIDC desde GitHub Actions (`.github/workflows/publish.yml`).
+
+Para compilar y empaquetar localmente:
+
+```bash
+dotnet test Afip.Arca.Sdk.sln -c Release
+dotnet pack src/Afip.Arca.Sdk/Afip.Arca.Sdk.csproj -c Release -o ./artifacts
+```
 
 ---
 
@@ -203,3 +210,10 @@ Detalle completo en [CHANGELOG.md](CHANGELOG.md).
 ## Licencia
 
 MIT. Ver `LICENSE`.
+
+---
+
+## Autor
+
+**Marcos Ríos** — Senior Backend Software Engineer  
+[Portfolio](https://marcosrios.dev) · [LinkedIn](https://www.linkedin.com/in/marcos-rios-dev/) · [GitHub](https://github.com/tech-marcos-rios)
