@@ -63,10 +63,9 @@ Estos principios tienen precedencia sobre cualquier otra consideración estilís
 
 ## 5. Manejo de errores y resiliencia
 
-- **HTTP transport:** todos los servicios SOAP se invocan a través de un `HttpClient` configurado por `IHttpClientFactory` con políticas Polly:
-  - Retry exponencial (3 intentos) en errores `5xx` y `HttpRequestException`.
-  - Circuit breaker en cascada.
-  - Timeout total ≤ 30 s.
+- **HTTP transport:** todos los servicios SOAP se invocan a través de un `HttpClient` configurado por `IHttpClientFactory` con políticas Polly (`ServiceCollectionExtensions.cs`):
+  - Retry exponencial (3 intentos, backoff `200 * 2^attempt` ms) en errores HTTP transitorios (`5xx` y `HttpRequestException`).
+  - Timeout total de 30 s (`Policy.TimeoutAsync`).
 - **AFIP business errors:** AFIP devuelve `Errors` y `Observations` con código y mensaje. Estos **no** son excepciones — son parte del resultado (`InvoiceAuthorizationResult`).
 - **AFIP transport / SOAP fault:** se mapean a `AfipTransportException` con el `FaultCode` original.
 - **Validación de entrada:** falla con `AfipValidationException` *antes* de la llamada de red.
@@ -83,7 +82,7 @@ Estos principios tienen precedencia sobre cualquier otra consideración estilís
   - `Warning` → reintentos, observaciones de AFIP.
   - `Error` → excepciones.
 - **PII / datos sensibles:** `Token`, `Sign`, `CUIT`, contenido de certificados → **nunca** se loguean. Se enmascaran con `[REDACTED]`.
-- Cada operación pública emite un `ActivitySource` (OpenTelemetry-compatible) con `afip.service`, `afip.environment`, `afip.cuit_hash` (hash, no CUIT crudo).
+- Logging clásico estructurado con `ILogger<T>` (ver ADR-009 en `docs/04-architecture.md`).
 
 ---
 
@@ -99,9 +98,9 @@ Estos principios tienen precedencia sobre cualquier otra consideración estilís
 ## 8. Testing
 
 - Framework: **xUnit** + **FluentAssertions** + **NSubstitute** (mocks).
-- **Coverage objetivo:** ≥ 80% en `Afip.Arca.Sdk` (dominio + servicios). Las clases adapter SOAP se testean con fixtures XML (`Tests/Fixtures/*.xml`).
-- **No tocar la red en tests unitarios.** Las llamadas SOAP se mockean a nivel `HttpMessageHandler`.
-- **Tests de integración** (carpeta `tests/Afip.Arca.Sdk.IntegrationTests`) corren contra **homologación** únicamente y están marcados con `[Trait("Category", "Integration")]` para excluirlos del pipeline por defecto.
+- **Testing unitario (`tests/Afip.Arca.Sdk.Tests/`):** 28 tests cubriendo dominio, caché de TA, TRA builder, calculadora RG 830, validadores y retry ante token inválido en `InvoiceService`.
+- **No tocar la red en tests unitarios.** Los SOAP clients se testean mockeando `IHttpSoapInvoker` con NSubstitute y devolviendo `XElement` construidos inline en C# (sin fixtures XML separados).
+- La validación end-to-end contra homologación se realiza mediante la demo interactiva en `implementation/`.
 - **Naming de tests:** `Method_Scenario_ExpectedResult` (ej. `SolicitarCae_WhenCuitIsInvalid_ThrowsValidationException`).
 
 ---
@@ -136,7 +135,7 @@ Cuando se le pida modificar este código:
 
 ## 12. Convenciones del repo
 
-- **Artefactos** (`.nupkg`, `.snupkg`) se publican en `D:\Code\projects\artifacts` vía `<PackageOutputPath>` en [`Directory.Build.props`](../Directory.Build.props). Convención compartida entre repos del usuario, fuera de cualquier repo git (`D:\Code\projects` no es un repo); no cambiar sin acuerdo explícito.
+- **Artefactos** (`.nupkg`, `.snupkg`) se generan mediante `dotnet pack` (con salida local configurable en [`Directory.Build.props`](../Directory.Build.props) y publicación oficial a NuGet.org vía `.github/workflows/publish.yml` con OIDC).
 - **Carpeta [`implementation/`](../implementation/)** contiene una demo de consumo del NuGet que vive **fuera** de la solución principal y consume el paquete desde el feed local — no usa `ProjectReference`. Si cambia la superficie pública del SDK, actualizar también esta demo en el mismo PR (es un smoke-test del paquete).
 - **Solución principal:** [`Afip.Arca.Sdk.sln`](../Afip.Arca.Sdk.sln) (librería + tests). La demo tiene su propio sln en `implementation/`.
 

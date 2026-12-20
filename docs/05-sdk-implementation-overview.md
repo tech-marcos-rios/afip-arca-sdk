@@ -534,12 +534,12 @@ tests/Afip.Arca.Sdk.Tests/
 
 - **SemVer 2.0.0** estricto
 - `Directory.Build.props` centraliza versión, autores, licencia (MIT), repo URL
-- Artefactos: `D:\Code\projects\artifacts\Afip.Arca.Sdk.{version}.nupkg`
-- El demo (`implementation/`) consume el NuGet desde feed local, no `ProjectReference`
+- Artefactos: generados con `dotnet pack` (`Afip.Arca.Sdk.{version}.nupkg` + `.snupkg`) y publicados automáticamente en [NuGet.org](https://www.nuget.org/packages/Afip.Arca.Sdk) mediante GitHub Actions (`.github/workflows/publish.yml`) con OIDC Trusted Publishing.
+- El demo (`implementation/`) consume el NuGet desde feed configurado en `NuGet.config`, no `ProjectReference`.
 
 ### Historial de versiones
 
-`1.0.0` es el release inicial — el paquete nunca se publicó antes en `nuget.org`, así que no hay versiones previas reales. Detalle completo del contenido de este release en [`CHANGELOG.md`](../CHANGELOG.md).
+`1.0.0` es el release inicial publicado en `nuget.org`. Detalle completo del contenido de este release en [`CHANGELOG.md`](../CHANGELOG.md).
 
 ---
 
@@ -553,7 +553,6 @@ tests/Afip.Arca.Sdk.Tests/
 | P3 | Multi-comprobante en un `FECAESolicitar` | Hasta 250 por request |
 | P3 | WSFEXv1 | Facturación de exportaciones |
 | P3 | Redis cache para `IAccessTicketCache` | Multi-proceso / multi-instancia |
-| P3 | CI/CD | GitHub Actions: test → pack → publish a NuGet.org |
 
 ---
 

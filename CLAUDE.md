@@ -1,67 +1,60 @@
-# AfipNet — Contexto para Claude Code
+# Afip.Arca.Sdk — Contexto para Claude Code
 
-Librería .NET para integración con los Web Services de AFIP/ARCA.
-Objetivo: publicarla en NuGet.org como paquete open source.
+Librería .NET multi-target (`net8.0` + `netstandard2.0`) publicada en [NuGet.org](https://www.nuget.org/packages/Afip.Arca.Sdk) para integración con los Web Services oficiales de **AFIP/ARCA** (Argentina).
+
+> Los lineamientos obligatorios de arquitectura, código y commits están en [`.claude/CLAUDE.md`](.claude/CLAUDE.md) y el detalle técnico en [`docs/04-architecture.md`](docs/04-architecture.md).
 
 ## Stack
 
-- .NET 8, C# 12
-- Sin dependencias externas pesadas (solo abstracciones de Microsoft.Extensions)
-- SOAP/XML para comunicación con AFIP (no hay REST en los WS de AFIP)
-- xUnit + FluentAssertions + NSubstitute para tests
+- `net8.0` + `netstandard2.0`, C# 12
+- `Microsoft.Extensions.*` (DI, Options, Logging, Http) + `Microsoft.Extensions.Http.Polly` + `System.Security.Cryptography.Pkcs`
+- SOAP/XML construido manualmente con `XDocument` (sin code-gen WSDL)
+- xUnit + FluentAssertions + NSubstitute (28 tests unitarios)
 
-## Arquitectura
+## Arquitectura (`src/Afip.Arca.Sdk/`)
 
-```
-src/
-├── AfipNet/                    ← librería principal (lo que se publica en NuGet)
-│   ├── Authentication/         ← WSAA: autenticación con certificados
-│   ├── Invoicing/              ← WSFE: facturación electrónica
-│   ├── Models/                 ← DTOs de entrada y salida
-│   │   ├── Auth/
-│   │   └── Invoicing/
-│   ├── Configuration/          ← AfipOptions (se configura desde appsettings)
-│   └── Extensions/             ← AddAfipNet() para DI
-└── AfipNet.Tests/              ← tests unitarios e integración
+```text
+src/Afip.Arca.Sdk/
+├── AfipClient.cs / IAfipClient.cs   ← Facade público
+├── Configuration/                   ← AfipOptions, AfipEnvironment, AddAfipSdk(), AddAfipClientFactory<T>()
+├── Authentication/                  ← WSAA (CMS/PKCS#7 o provider externo) + IAccessTicketCache
+├── Invoicing/                       ← WSFEv1 (InvoiceBuilder, InvoiceValidator, InvoiceService)
+├── IncomeTax/                       ← Ganancias RG 830 (Calculation) + SIRE (Reporting)
+├── MultiTenancy/                    ← DynamicAfipClientFactory (contenedores DI aislados por CUIT)
+└── Common/                          ← Exceptions tipadas, IClock, HttpSoapInvoker
 ```
 
 ## Ambientes AFIP
 
-| Ambiente | WSAA | WSFE |
+| Ambiente | WSAA | WSFEv1 |
 |---|---|---|
-| Homologación | wsaahomo.afip.gov.ar | wswhomo.afip.gov.ar |
-| Producción | wsaa.afip.gov.ar | servicios1.afip.gov.ar |
+| Homologación | `wsaahomo.afip.gov.ar` | `wswhomo.afip.gov.ar` |
+| Producción | `wsaa.afip.gov.ar` | `servicios1.afip.gov.ar` |
 
-Se controla con `AfipOptions.UsarHomologacion`. **Nunca** cambiar a producción sin aprobar con el usuario.
+Se controla con `AfipOptions.Environment` (`AfipEnvironment.Homologation` / `AfipEnvironment.Production`). **Nunca** cambiar a producción sin aprobación explícita.
 
-## Reglas de trabajo
+## Reglas clave
 
-- Los certificados (.p12) NUNCA van al repositorio. El .gitignore los excluye.
-- Las contraseñas van en variables de entorno (`Afip__CertificadoPassword`), nunca en código.
-- El SOAP de AFIP usa namespaces específicos — no simplificar sin verificar que funcione.
-- Antes de cambiar la `<Version>` en AfipNet.csproj, confirmar con el usuario.
-- Los métodos públicos deben tener `<summary>` en español (excepción a la regla de no comentarios).
+- Los certificados (`.pfx` / `.p12` / `.key`) reales NUNCA se commitean.
+- Identificadores, XMLDoc (`<summary>`) y mensajes de excepción van en **inglés**; documentación funcional en **español** (ver `.claude/CLAUDE.md`).
+- Confirmar antes de incrementar `<VersionPrefix>` en `Directory.Build.props`.
 
 ## Comandos útiles
 
 ```bash
-dotnet build                    # compilar
-dotnet test                     # correr tests
-dotnet pack -c Release          # generar .nupkg
-/test-homologacion              # correr tests contra AFIP sandbox
-/publish                        # publicar en NuGet.org (pide confirmación)
-/review                         # revisar código activo
+dotnet build Afip.Arca.Sdk.sln -c Release
+dotnet test Afip.Arca.Sdk.sln -c Release
+dotnet pack src/Afip.Arca.Sdk/Afip.Arca.Sdk.csproj -c Release -o ./artifacts
 ```
 
 ## Estado actual
 
-- [x] WSAA — autenticación con certificados (.p12)
-- [x] WSFE — solicitud de CAE
-- [x] WSFE — último número de comprobante
-- [x] WSFE — verificar disponibilidad (FEDummy)
-- [x] DI con AddAfipNet()
-- [ ] Caché persistente (IDistributedCache)
-- [ ] WSFEX — facturación de exportaciones
-- [ ] WSMTXCA — comprobantes con ítems detallados
-- [ ] WSFECRED — Factura de Crédito Electrónica MiPyMEs
-- [ ] CI/CD para publicación automática en NuGet
+- [x] WSAA — autenticación con firma CMS/PKCS#7 o provider externo + caché de TA con invalidación automática
+- [x] WSFEv1 — `FEDummy`, `FECompUltimoAutorizado`, `FECAESolicitar` (validado end-to-end contra homologación con CAE real)
+- [x] Ganancias RG 830 (cálculo offline) + cliente SIRE (pendiente validación contra AFIP real)
+- [x] Multi-tenancy con contenedores DI aislados por CUIT (`AddAfipClientFactory<TProvider>()`)
+- [x] Publicado en NuGet.org — `v1.0.0` vía GitHub Actions con Trusted Publishing (OIDC)
+- [ ] Validar SIRE contra AFIP real
+- [ ] `FECompConsultar` y `FEParamGet*` (con caché)
+- [ ] Caché distribuido opcional (`IAccessTicketCache` sobre Redis)
+- [ ] WSFEXv1 — facturación de exportaciones
